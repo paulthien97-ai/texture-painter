@@ -163,16 +163,17 @@ $('#kinds').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 find.addEventListener('input',shelf);shelf();
 
 /* the toolbox that visitors paint */
-const cv=$('#paint'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height,ring=$('#ring'),pal=$('#pal');let R=W*.085,now=0,touched=false,last=null;
+const cv=$('#paint'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height,ring=$('#ring'),pal=$('#pal');let R=W*.115,now=0,touched=false,last=null;
 const pics=PAINT.map(()=>null),clay=new Image;
 const load=i=>{if(pics[i])return pics[i];const im=new Image;im.src=`img/kit_${PAINT[i][0]}.webp`;return pics[i]=im};
 const dab=document.createElement('canvas'),tmp=document.createElement('canvas');
-function brush(){const s=dab.width=dab.height=Math.ceil(R*2);tmp.width=tmp.height=s;const d=dab.getContext('2d'),im=d.createImageData(s,s);let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const g=22,n=[...Array((g+1)*(g+1))].map(rnd);
-  for(let y=0;y<s;y++)for(let x=0;x<s;x++){const u=x/s*g,v=y/s*g,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,m=n[j*(g+1)+i]*(1-a)*(1-b)+n[j*(g+1)+i+1]*a*(1-b)+n[(j+1)*(g+1)+i]*(1-a)*b+n[(j+1)*(g+1)+i+1]*a*b,r=Math.hypot(x-s/2,y-s/2)/(s/2);im.data[(y*s+x)*4+3]=255*Math.max(0,Math.min(1,((1-r)*2.1+(m-.5)*.9-.16)*2.2))}
+function brush(){/* a wide soft brush: thin in every dab, so many dabs still end in a soft edge */
+  const s=dab.width=dab.height=Math.ceil(R*2);tmp.width=tmp.height=s;const d=dab.getContext('2d'),im=d.createImageData(s,s);
+  for(let y=0;y<s;y++)for(let x=0;x<s;x++){const q=Math.max(0,1-((x+.5-s/2)**2+(y+.5-s/2)**2)/(s*s/4));im.data[(y*s+x)*4+3]=255*.34*q*q+Math.random()*.99}
   d.putImageData(im,0,0)}
 brush();
 function stamp(x,y){const p=load(now);if(!p.complete||!p.naturalWidth)return;const s=dab.width,t=tmp.getContext('2d'),k=p.naturalWidth/W;t.globalCompositeOperation='source-over';t.clearRect(0,0,s,s);t.save();t.translate(s/2,s/2);t.rotate(Math.random()*6.283);t.drawImage(dab,-s/2,-s/2);t.restore();t.globalCompositeOperation='source-in';const X=Math.round(x-s/2),Y=Math.round(y-s/2);t.drawImage(p,X*k,Y*k,s*k,s*k,0,0,s,s);ctx.globalCompositeOperation='source-atop';ctx.drawImage(tmp,X,Y)}
-function stroke(a,b){const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(d/(R*.16)));for(let i=1;i<=n;i++)stamp(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n)}
+function stroke(a,b){const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(d/(R*.12)));for(let i=1;i<=n;i++)stamp(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n)}
 function ringAt(x,y){const k=cv.clientWidth/W,r=R*k;ring.style.width=ring.style.height=2*r+'px';ring.style.transform=`translate(${x*k-r}px,${y*k-r}px)`}
 function whole(im){ctx.globalCompositeOperation='source-over';ctx.clearRect(0,0,W,H);ctx.drawImage(im,0,0,W,H)}
 const choose=i=>{now=i;load(i);$$('button[data-i]',pal).forEach((b,j)=>b.setAttribute('aria-pressed',j===i));$('#palname').textContent=PAINT[i][1]};
@@ -182,7 +183,7 @@ $('#clean').addEventListener('click',()=>{touched=true;whole(clay)});
 $('#fill').addEventListener('click',()=>{touched=true;const p=load(now);p.decode?.().then(()=>whole(p)).catch(()=>{})});
 const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]};
 cv.addEventListener('pointermove',e=>{const p=at(e);if(!touched){touched=true;last=p}ringAt(...p);if(last)stroke(last,p);last=p});
-cv.addEventListener('pointerdown',e=>{touched=true;last=at(e);ringAt(...last);stamp(...last)});
+cv.addEventListener('pointerdown',e=>{touched=true;last=at(e);ringAt(...last);for(let i=0;i<5;i++)stamp(...last)});
 cv.addEventListener('pointerleave',()=>{last=null});
 /* until somebody takes the brush, it paints by itself, one coat after the other */
 const lanes=6,T=5200;let t0=0,prev=null,shown=true;
